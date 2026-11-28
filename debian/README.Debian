@@ -1,0 +1,12 @@
+This is an unofficial PPA rebuild of Krita for Ubuntu LTS.
+
+It is not provided by KDE or the Krita project, and it is not an official
+Ubuntu package.
+
+Packaging problems (installation, dependencies, missing files, PPA versions)
+belong to the PPA issue tracker:
+
+  https://github.com/S3608362/krita-lts-ppa/issues
+
+Please do not report packaging problems to bugs.kde.org. Bugs in Krita itself
+should be reported upstream with the information requested by the Krita team.

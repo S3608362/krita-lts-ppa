@@ -1,0 +1,14 @@
+# Generated source packages
+out/
+*.orig.tar.xz
+*.debian.tar.xz
+*.dsc
+*.changes
+*.build
+*.buildinfo
+*.deb
+*.upload
+
+# Quilt and extracted upstream trees
+.pc/
+krita-*/

@@ -1,0 +1,55 @@
+name: PPA packaging problem
+description: Report a problem with the unofficial Krita LTS PPA package
+title: "[PPA] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for **packaging problems** in the unofficial PPA:
+        installation, dependencies, missing files, or upgrade failures.
+
+        Do **not** report these to `bugs.kde.org`. Bugs in Krita itself belong
+        upstream.
+
+  - type: input
+    id: ubuntu
+    attributes:
+      label: Ubuntu version
+      placeholder: "26.04 LTS"
+    validations:
+      required: true
+
+  - type: textarea
+    id: apt-policy
+    attributes:
+      label: apt policy
+      description: Output of `apt-cache policy krita`
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: krita-version
+    attributes:
+      label: Krita version
+      description: From Help -> About Krita
+      placeholder: "6.0.5"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the packaging problem and how to reproduce it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste relevant terminal output or build log.
+      render: text
+    validations:
+      required: false

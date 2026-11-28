@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Krita upstream bug tracker
+    url: https://bugs.kde.org/
+    about: Report bugs in Krita itself here, not packaging problems in this PPA.

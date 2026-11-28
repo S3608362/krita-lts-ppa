@@ -1,0 +1,312 @@
+Origin: vendor
+Applied-Upstream: no
+Author: Erich Eickmeyer <eeickmeyer@ubuntu.com>
+Date: Fri, 6 Feb 2026 21:00:00 +0000
+Description: Fix compatibility with xsimd 13+ API changes
+ This patch resolves compilation failures caused by breaking changes to the xsimd
+ SIMD library in version 13 and later. Krita's SIMD-accelerated composite operations
+ rely on several xsimd APIs that were refactored or removed in this release, causing
+ build failures on armhf and amd64 architectures.
+ .
+ The patch addresses these issues by creating compatibility wrappers for the affected
+ functionality. batch_cast's signature changed and required a manual implementation
+ using alignas and loop-based type conversion. The make_batch_constant function was
+ removed entirely, replaced by manual array initialization. Additionally,
+ vector_aligned_free needed updates to handle const pointers correctly, and the
+ aligned_mode/unaligned_mode overload resolution tags were replaced with direct
+ load_aligned/load_unaligned method calls.
+ .
+ These fixes ensure builds complete successfully on armhf (NEON) and amd64
+ (SSE2/SSSE3) while preserving compatibility with ppc64el builds.
+
+Index: krita-6.0.1/libs/flake/xsimd/KoClipMaskApplicator.h
+===================================================================
+--- krita-6.0.1.orig/libs/flake/xsimd/KoClipMaskApplicator.h
++++ krita-6.0.1/libs/flake/xsimd/KoClipMaskApplicator.h
+@@ -49,14 +49,14 @@ struct KoClipMaskApplicator<_impl,
+             uint_v shapeData = uint_v::load_unaligned(reinterpret_cast<const quint32 *>(pixels));
+             const uint_v maskData = uint_v::load_unaligned(reinterpret_cast<const quint32 *>(maskPixels));
+ 
+-            const float_v maskAlpha = xsimd::to_float(xsimd::bitwise_cast_compat<int>((maskData >> 24) & mask));
+-            const float_v maskRed   = xsimd::to_float(xsimd::bitwise_cast_compat<int>((maskData >> 16) & mask));
+-            const float_v maskGreen = xsimd::to_float(xsimd::bitwise_cast_compat<int>((maskData >> 8) & mask));
+-            const float_v maskBlue  = xsimd::to_float(xsimd::bitwise_cast_compat<int>((maskData) & mask));
++            const float_v maskAlpha = krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>((maskData >> 24) & mask));
++            const float_v maskRed   = krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>((maskData >> 16) & mask));
++            const float_v maskGreen = krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>((maskData >> 8) & mask));
++            const float_v maskBlue  = krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>((maskData) & mask));
+             const float_v maskValue = maskAlpha * ((redLum * maskRed) + (greenLum * maskGreen) + (blueLum * maskBlue)) * normCoeff;
+ 
+-            const float_v pixelAlpha = xsimd::to_float(xsimd::bitwise_cast_compat<int>(shapeData >> 24U)) * normCoeff * maskValue;
+-            const uint_v pixelAlpha_i = xsimd::bitwise_cast_compat<unsigned int>(xsimd::nearbyint_as_int(pixelAlpha));
++            const float_v pixelAlpha = krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>(shapeData >> 24U)) * normCoeff * maskValue;
++            const uint_v pixelAlpha_i = krita_xsimd_compat::bitwise_cast_compat<unsigned int>(xsimd::nearbyint_as_int(pixelAlpha));
+             shapeData = (shapeData & colorChannelsMask) | (pixelAlpha_i << 24);
+ 
+             shapeData.store_unaligned(reinterpret_cast<typename uint_v::value_type *>(pixels));
+Index: krita-6.0.1/libs/pigment/compositeops/KoStreamedMath.h
+===================================================================
+--- krita-6.0.1.orig/libs/pigment/compositeops/KoStreamedMath.h
++++ krita-6.0.1/libs/pigment/compositeops/KoStreamedMath.h
+@@ -23,6 +23,98 @@
+ #include <KoCompositeOp.h>
+ #include <KoColorSpaceMaths.h>
+ 
++namespace krita_xsimd_compat
++{
++#if XSIMD_VERSION_MAJOR >= 13
++template <class T_out, class T_in, class A>
++XSIMD_INLINE xsimd::batch<T_out, A> batch_cast(xsimd::batch<T_in, A> const& x) noexcept
++{
++    constexpr std::size_t size = xsimd::batch<T_in, A>::size;
++    alignas(A::alignment()) T_in tmp_in[size];
++    alignas(A::alignment()) T_out tmp_out[size];
++
++    x.store_unaligned(tmp_in);
++    for (std::size_t i = 0; i < size; ++i) {
++        tmp_out[i] = static_cast<T_out>(tmp_in[i]);
++    }
++
++    return xsimd::batch<T_out, A>::load_unaligned(tmp_out);
++}
++
++template <class T, class A>
++XSIMD_INLINE xsimd::batch<float, A> to_float(xsimd::batch<T, A> const& x) noexcept
++{
++    return krita_xsimd_compat::batch_cast<float>(x);
++}
++
++template <class T_out, class T_in, class A>
++XSIMD_INLINE xsimd::batch<T_out, A> bitwise_cast_compat(xsimd::batch<T_in, A> const& x) noexcept
++{
++    return xsimd::bitwise_cast<T_out>(x);
++}
++
++template <class T, class A>
++XSIMD_INLINE void store_aligned(T* mem, xsimd::batch<T, A> const& val) noexcept
++{
++    val.store_aligned(mem);
++}
++
++template <class T, class A>
++XSIMD_INLINE void store_unaligned(T* mem, xsimd::batch<T, A> const& val) noexcept
++{
++    val.store_unaligned(mem);
++}
++
++template <class T, class A>
++XSIMD_INLINE T* vector_aligned_malloc(std::size_t size) noexcept
++{
++    return static_cast<T*>(xsimd::aligned_malloc(sizeof(T) * size, A::alignment()));
++}
++
++template <class T>
++XSIMD_INLINE T* vector_aligned_malloc(std::size_t size) noexcept
++{
++    return vector_aligned_malloc<T, xsimd::current_arch>(size);
++}
++
++template <class T>
++XSIMD_INLINE void vector_aligned_free(const T* ptr) noexcept
++{
++    xsimd::aligned_free(const_cast<std::remove_const_t<T>*>(ptr));
++}
++
++template <class Batch>
++XSIMD_INLINE Batch make_sequence_as_batch() noexcept
++{
++    struct Iota
++    {
++        static constexpr typename Batch::value_type get(unsigned i, unsigned)
++        {
++            return static_cast<typename Batch::value_type>(i);
++        }
++    };
++
++    constexpr std::size_t size = Batch::size;
++    alignas(Batch::arch_type::alignment()) typename Batch::value_type tmp[size];
++
++    for (std::size_t i = 0; i < size; ++i) {
++        tmp[i] = Iota::get(static_cast<unsigned>(i), static_cast<unsigned>(size));
++    }
++
++    return Batch::load_unaligned(tmp);
++}
++#else
++using xsimd::batch_cast;
++using xsimd::to_float;
++using xsimd::bitwise_cast_compat;
++using xsimd::store_aligned;
++using xsimd::store_unaligned;
++using xsimd::vector_aligned_malloc;
++using xsimd::vector_aligned_free;
++using xsimd::detail::make_sequence_as_batch;
++#endif
++}
++
+ #define BLOCKDEBUG 0
+ 
+ template<typename _impl, typename result_type>
+@@ -235,7 +327,19 @@ struct KoStreamedMath {
+      */
+     static inline float_v fetch_mask_8(const quint8 *data)
+     {
+-        return xsimd::batch_cast<float>(xsimd::load_and_extend<int_v>(data));
++#if XSIMD_VERSION_MAJOR >= 13
++        constexpr std::size_t size = int_v::size;
++        alignas(int_v::arch_type::alignment()) typename int_v::value_type tmp[size];
++
++        for (std::size_t i = 0; i < size; ++i) {
++            tmp[i] = data[i];
++        }
++
++        const auto ints = int_v::load_unaligned(tmp);
++        return krita_xsimd_compat::to_float(ints);
++#else
++        return krita_xsimd_compat::batch_cast<float>(xsimd::load_and_extend<int_v>(data));
++#endif
+     }
+ 
+     /**
+@@ -253,9 +357,9 @@ struct KoStreamedMath {
+     template<bool aligned>
+     static inline float_v fetch_alpha_32(const void *data)
+     {
+-        using U = typename std::conditional<aligned, xsimd::aligned_mode, xsimd::unaligned_mode>::type;
+-        const auto data_i = uint_v::load(static_cast<const typename uint_v::value_type *>(data), U{});
+-        return xsimd::to_float(xsimd::bitwise_cast_compat<int>(data_i >> 24));
++        const auto *data_ptr = static_cast<const typename uint_v::value_type *>(data);
++        const auto data_i = aligned ? uint_v::load_aligned(data_ptr) : uint_v::load_unaligned(data_ptr);
++        return krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>(data_i >> 24));
+     }
+ 
+     /**
+@@ -273,15 +377,14 @@ struct KoStreamedMath {
+     template<bool aligned>
+     static inline void fetch_colors_32(const void *data, float_v &c1, float_v &c2, float_v &c3)
+     {
+-        using U = typename std::conditional<aligned, xsimd::aligned_mode, xsimd::unaligned_mode>::type;
+-
+-        const auto data_i = uint_v::load(static_cast<const typename uint_v::value_type *>(data), U{});
++        const auto *data_ptr = static_cast<const typename uint_v::value_type *>(data);
++        const auto data_i = aligned ? uint_v::load_aligned(data_ptr) : uint_v::load_unaligned(data_ptr);
+ 
+         const uint_v mask(0xFF);
+ 
+-        c1 = xsimd::to_float(xsimd::bitwise_cast_compat<int>((data_i >> 16) & mask));
+-        c2 = xsimd::to_float(xsimd::bitwise_cast_compat<int>((data_i >> 8) & mask));
+-        c3 = xsimd::to_float(xsimd::bitwise_cast_compat<int>((data_i) & mask));
++        c1 = krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>((data_i >> 16) & mask));
++        c2 = krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>((data_i >> 8) & mask));
++        c3 = krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>((data_i) & mask));
+     }
+ 
+     /**
+@@ -301,7 +404,7 @@ struct KoStreamedMath {
+         const auto v2 = (xsimd::nearbyint_as_int(c1) & mask) << 16;
+         const auto v3 = (xsimd::nearbyint_as_int(c2) & mask) << 8;
+         const auto v4 = (xsimd::nearbyint_as_int(c3) & mask);
+-        xsimd::store_aligned(static_cast<typename int_v::value_type *>(data), (v1 | v2) | (v3 | v4));
++        krita_xsimd_compat::store_aligned(static_cast<typename int_v::value_type *>(data), (v1 | v2) | (v3 | v4));
+     }
+ 
+     static inline void
+@@ -313,7 +416,7 @@ struct KoStreamedMath {
+         const auto v2 = (xsimd::nearbyint_as_int(c1) & mask) << 16;
+         const auto v3 = (xsimd::nearbyint_as_int(c2) & mask) << 8;
+         const auto v4 = (xsimd::nearbyint_as_int(c3) & mask);
+-        xsimd::store_unaligned(static_cast<typename int_v::value_type *>(data), (v1 | v2) | (v3 | v4));
++        krita_xsimd_compat::store_unaligned(static_cast<typename int_v::value_type *>(data), (v1 | v2) | (v3 | v4));
+     }
+ 
+     /**
+@@ -337,13 +440,13 @@ struct KoStreamedMath {
+ 
+         if (!params.srcRowStride) {
+             if (pixelSize == 4) {
+-                auto *buf = reinterpret_cast<uint_v *>(xsimd::vector_aligned_malloc<typename uint_v::value_type>(vectorSize));
++                auto *buf = reinterpret_cast<uint_v *>(krita_xsimd_compat::vector_aligned_malloc<typename uint_v::value_type>(vectorSize));
+                 *buf = uint_v(*(reinterpret_cast<const quint32 *>(srcRowStart)));
+                 srcRowStart = reinterpret_cast<quint8 *>(buf);
+                 srcLinearInc = 0;
+                 srcVectorInc = 0;
+             } else {
+-                auto *buf = xsimd::vector_aligned_malloc<quint8>(vectorInc);
++                auto *buf = krita_xsimd_compat::vector_aligned_malloc<quint8>(vectorInc);
+                 quint8 *ptr = buf;
+ 
+                 for (size_t i = 0; i < vectorSize; i++) {
+@@ -483,7 +586,7 @@ struct KoStreamedMath {
+ #endif
+ 
+         if (!params.srcRowStride) {
+-            xsimd::vector_aligned_free(srcRowStart);
++            krita_xsimd_compat::vector_aligned_free(srcRowStart);
+         }
+     }
+ 
+@@ -615,17 +718,17 @@ struct PixelWrapper<quint16, _impl> {
+         KoRgbaInterleavers<16>::deinterleave(src, pixelsC1C2, pixelsC3Alpha);
+ #else
+         const auto *srcPtr = static_cast<const typename uint_v::value_type *>(src);
+-        const auto idx1 = xsimd::detail::make_sequence_as_batch<int_v>() * 2; // stride == 2
++        const auto idx1 = krita_xsimd_compat::make_sequence_as_batch<int_v>() * 2; // stride == 2
+         const auto idx2 = idx1 + 1; // offset 1 == 2nd members
+ 
+         const auto pixelsC1C2 = uint_v::gather(srcPtr, idx1);
+         const auto pixelsC3Alpha = uint_v::gather(srcPtr, idx2);
+ #endif
+ 
+-        dst_c1 = xsimd::to_float(xsimd::bitwise_cast_compat<int>(pixelsC1C2 & mask)); // r
+-        dst_c2 = xsimd::to_float(xsimd::bitwise_cast_compat<int>((pixelsC1C2 >> 16) & mask)); // g
+-        dst_c3 = xsimd::to_float(xsimd::bitwise_cast_compat<int>((pixelsC3Alpha & mask))); // b
+-        dst_alpha = xsimd::to_float(xsimd::bitwise_cast_compat<int>((pixelsC3Alpha >> 16) & mask)); // a
++        dst_c1 = krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>(pixelsC1C2 & mask)); // r
++        dst_c2 = krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>((pixelsC1C2 >> 16) & mask)); // g
++        dst_c3 = krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>((pixelsC3Alpha & mask))); // b
++        dst_alpha = krita_xsimd_compat::to_float(krita_xsimd_compat::bitwise_cast_compat<int>((pixelsC3Alpha >> 16) & mask)); // a
+ 
+         dst_alpha *= uint16Rec1;
+     }
+@@ -634,10 +737,10 @@ struct PixelWrapper<quint16, _impl> {
+     {
+         const auto alpha = a * uint16Max;
+ 
+-        const auto v1 = xsimd::bitwise_cast_compat<unsigned int>(xsimd::nearbyint_as_int(c1));
+-        const auto v2 = xsimd::bitwise_cast_compat<unsigned int>(xsimd::nearbyint_as_int(c2));
+-        const auto v3 = xsimd::bitwise_cast_compat<unsigned int>(xsimd::nearbyint_as_int(c3));
+-        const auto v4 = xsimd::bitwise_cast_compat<unsigned int>(xsimd::nearbyint_as_int(alpha));
++        const auto v1 = krita_xsimd_compat::bitwise_cast_compat<unsigned int>(xsimd::nearbyint_as_int(c1));
++        const auto v2 = krita_xsimd_compat::bitwise_cast_compat<unsigned int>(xsimd::nearbyint_as_int(c2));
++        const auto v3 = krita_xsimd_compat::bitwise_cast_compat<unsigned int>(xsimd::nearbyint_as_int(c3));
++        const auto v4 = krita_xsimd_compat::bitwise_cast_compat<unsigned int>(xsimd::nearbyint_as_int(alpha));
+ 
+         const auto c1c2 = ((v2 & mask) << 16) | (v1 & mask);
+         const auto c3ca = ((v4 & mask) << 16) | (v3 & mask);
+@@ -647,7 +750,7 @@ struct PixelWrapper<quint16, _impl> {
+ #else
+         auto dstPtr = reinterpret_cast<typename int_v::value_type *>(dst);
+ 
+-        const auto idx1 = xsimd::detail::make_sequence_as_batch<int_v>() * 2;
++        const auto idx1 = krita_xsimd_compat::make_sequence_as_batch<int_v>() * 2;
+         const auto idx2 = idx1 + 1;
+ 
+         c1c2.scatter(dstPtr, idx1);
+@@ -795,7 +898,7 @@ struct PixelWrapper<float, _impl> {
+         KoRgbaInterleavers<32>::deinterleave(src, dst_c1, dst_c2, dst_c3, dst_alpha);
+ #else
+         const auto srcPtr = reinterpret_cast<const typename float_v::value_type *>(src);
+-        const auto idx1 = xsimd::detail::make_sequence_as_batch<int_v>() * 4; // stride == 4
++        const auto idx1 = krita_xsimd_compat::make_sequence_as_batch<int_v>() * 4; // stride == 4
+         const auto idx2 = idx1 + 1;
+         const auto idx3 = idx1 + 2;
+         const auto idx4 = idx1 + 3;
+@@ -815,7 +918,7 @@ struct PixelWrapper<float, _impl> {
+ #else
+         auto dstPtr = reinterpret_cast<typename float_v::value_type *>(dst);
+ 
+-        const auto idx1 = xsimd::detail::make_sequence_as_batch<int_v>() * 4; // stride == 4
++        const auto idx1 = krita_xsimd_compat::make_sequence_as_batch<int_v>() * 4; // stride == 4
+         const auto idx2 = idx1 + 1;
+         const auto idx3 = idx1 + 2;
+         const auto idx4 = idx1 + 3;
