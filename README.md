@@ -12,8 +12,8 @@ packaging with newer upstream releases.
 
 | Ubuntu | Krita | Build | Status |
 | --- | --- | --- | --- |
-| 26.04 LTS | 6.0.x | Qt 6 / KF6 | active |
-| 24.04 LTS | 5.3.x or 5.2.x | Qt 5 / KF5 | planned |
+| 26.04 LTS | 6.0.x | Qt 6 / KF6 | active (`main`) |
+| 24.04 LTS | 5.2.x | Qt 5 / KF5 | active (`ubuntu/24.04`) |
 | 22.04 LTS | 5.2.x | Qt 5 / KF5 | planned |
 
 Only LTS releases are targeted. No packages are provided for interim Ubuntu
@@ -52,9 +52,11 @@ The repository only **detects new upstream releases and prepares source
 packages**. It does not sign packages and does not upload to Launchpad.
 
 A scheduled GitHub Actions workflow runs roughly every three weeks (1st and
-22nd of each month, 03:00 UTC). It:
+22nd of each month, 03:00 UTC). It builds a matrix for both supported LTS
+branches. For each branch it:
 
-1. checks `download.kde.org/stable/krita/` for a newer 6.0.x release;
+1. checks `download.kde.org/stable/krita/` for a newer release
+   (6.0.x on `main`, 5.2.x on `ubuntu/24.04`);
 2. compares it with the version already published in the PPA;
 3. downloads the upstream tarball;
 4. refreshes `debian/changelog` and validates the Debian patches;
@@ -76,7 +78,8 @@ No GPG private key or Launchpad credential is stored in GitHub Actions.
 ## Repository layout
 
 ```text
-debian/                  Debian/Ubuntu packaging for 26.04
+main                    26.04 packaging (Krita 6.0.x, Qt6)
+ubuntu/24.04            24.04 packaging (Krita 5.2.x, Qt5)
 scripts/prepare-source.sh
 .github/workflows/prepare-source.yml
 ```

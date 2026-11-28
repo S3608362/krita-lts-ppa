@@ -16,12 +16,27 @@ concurrency:
 
 jobs:
   prepare:
+    name: Krita ${{ matrix.label }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: "26.04"
+            ref: main
+            ppa_series: resolute
+            suffix: "26.04.1"
+          - label: "24.04"
+            ref: ubuntu/24.04
+            ppa_series: noble
+            suffix: "24.04.1"
 
     steps:
       - name: Check out packaging
         uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
 
       - name: Install packaging tools
         run: |
@@ -35,6 +50,8 @@ jobs:
 
       - name: Find version already published in the PPA
         id: current
+        env:
+          PPA_SERIES: ${{ matrix.ppa_series }}
         run: |
           current="$(
             curl -fsSL \
@@ -53,12 +70,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ env.VERSION }}
+          SUFFIX: ${{ matrix.suffix }}
+          LABEL: ${{ matrix.label }}
         run: |
-          tag="krita-${VERSION}-26.04.1"
+          tag="krita-${VERSION}-${SUFFIX}"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" out/* --clobber
           else
             gh release create "$tag" out/* \
-              --title "Krita ${VERSION} source package (26.04)" \
+              --title "Krita ${VERSION} source package (${LABEL})" \
               --notes "Unsigned source package prepared by GitHub Actions. Download, sign with the PPA key, and upload with dput."
           fi
