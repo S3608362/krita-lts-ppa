@@ -1,3 +1,7 @@
+# Python bytecode
+__pycache__/
+*.pyc
+
 # Generated source packages
 out/
 *.orig.tar.xz
