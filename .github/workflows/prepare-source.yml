@@ -25,10 +25,12 @@ jobs:
         include:
           - label: "26.04"
             ref: main
+            ppa_name: krita-lts
             ppa_series: resolute
             suffix: "26.04.1"
           - label: "24.04"
             ref: ubuntu/24.04
+            ppa_name: krita-lts-24.04
             ppa_series: noble
             suffix: "24.04.1"
 
@@ -51,11 +53,12 @@ jobs:
       - name: Find version already published in the PPA
         id: current
         env:
+          PPA_NAME: ${{ matrix.ppa_name }}
           PPA_SERIES: ${{ matrix.ppa_series }}
         run: |
           current="$(
             curl -fsSL \
-              'https://api.launchpad.net/1.0/~s360/+archive/ubuntu/krita-lts?ws.op=getPublishedSources&source_name=krita&exact_match=true' \
+              "https://api.launchpad.net/1.0/~s360/+archive/ubuntu/${PPA_NAME}?ws.op=getPublishedSources&source_name=krita&exact_match=true" \
             | python3 scripts/current-ppa-version.py || true
           )"
           echo "version=${current}" >> "$GITHUB_OUTPUT"
@@ -72,6 +75,7 @@ jobs:
           VERSION: ${{ env.VERSION }}
           SUFFIX: ${{ matrix.suffix }}
           LABEL: ${{ matrix.label }}
+          PPA_NAME: ${{ matrix.ppa_name }}
         run: |
           tag="krita-${VERSION}-${SUFFIX}"
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -79,5 +83,5 @@ jobs:
           else
             gh release create "$tag" out/* \
               --title "Krita ${VERSION} source package (${LABEL})" \
-              --notes "Unsigned source package prepared by GitHub Actions. Download, sign with the PPA key, and upload with dput."
+              --notes "Unsigned source package prepared by GitHub Actions. Download, sign with the PPA key, and upload to ppa:s360/${PPA_NAME}."
           fi
