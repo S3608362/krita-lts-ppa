@@ -2,6 +2,7 @@
 """Print the newest upstream version published in the Krita LTS PPA."""
 
 import json
+import os
 import re
 import sys
 
@@ -12,10 +13,15 @@ def main() -> int:
     except Exception:
         return 0
 
+    series = os.environ.get("PPA_SERIES", "").strip()
     versions = []
     for entry in data.get("entries", []):
         if entry.get("status") not in ("Published", "Pending"):
             continue
+        if series:
+            series_link = entry.get("distro_series_link", "").rstrip("/")
+            if not series_link.endswith("/" + series):
+                continue
         version = entry.get("source_package_version", "")
         version = re.sub(r"^[0-9]+:", "", version)
         version = version.split("-", 1)[0]

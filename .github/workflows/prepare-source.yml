@@ -30,7 +30,7 @@ jobs:
             suffix: "26.04.1"
           - label: "24.04"
             ref: ubuntu/24.04
-            ppa_name: krita-lts-24.04
+            ppa_name: krita-lts
             ppa_series: noble
             suffix: "24.04.1"
 

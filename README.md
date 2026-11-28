@@ -3,8 +3,7 @@
 Unofficial Krita packages for Ubuntu LTS. Not affiliated with KDE or the
 Krita project.
 
-- 26.04 PPA: <https://launchpad.net/~s360/+archive/ubuntu/krita-lts>
-- 24.04 PPA: <https://launchpad.net/~s360/+archive/ubuntu/krita-lts-24.04>
+- 26.04 / 24.04 PPA: <https://launchpad.net/~s360/+archive/ubuntu/krita-lts>
 - Feedback: <https://github.com/S3608362/krita-lts-ppa/issues>
 
 ## Supported releases
@@ -12,7 +11,7 @@ Krita project.
 | Ubuntu | Krita | Qt/KF | Status |
 | --- | --- | --- | --- |
 | 26.04 LTS | 6.0.x | Qt6 / KF6 | available |
-| 24.04 LTS | 5.2.x | Qt5 / KF5 | available |
+| 24.04 LTS | 5.2.x | Qt5 / KF5 | building |
 | 22.04 LTS | 5.2.x | Qt5 / KF5 | planned |
 
 Only LTS releases are targeted. Krita 6 requires KF6, so it is not available
@@ -31,10 +30,12 @@ sudo apt install krita
 ### 24.04
 
 ```bash
-sudo add-apt-repository ppa:s360/krita-lts-24.04
+sudo add-apt-repository ppa:s360/krita-lts
 sudo apt update
 sudo apt install krita
 ```
+
+The 24.04 package is published from the `noble` series of the same PPA.
 
 ## Feedback
 
