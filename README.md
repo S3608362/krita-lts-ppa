@@ -11,7 +11,7 @@ Krita project.
 | Ubuntu | Krita | Qt/KF | Status |
 | --- | --- | --- | --- |
 | 26.04 LTS | 6.0.x | Qt6 / KF6 | available |
-| 24.04 LTS | 5.3.x | Qt5 / KF5 | pending upload |
+| 24.04 LTS | 5.3.x | Qt5 / KF5 | available |
 | 22.04 LTS | — | — | not supported |
 
 Only Ubuntu LTS releases are targeted. Krita 6 requires KF6, so 24.04 uses
