@@ -11,11 +11,10 @@ Krita project.
 | Ubuntu | Krita | Qt/KF | Status |
 | --- | --- | --- | --- |
 | 26.04 LTS | 6.0.x | Qt6 / KF6 | available |
-| 24.04 LTS | 5.2.x | Qt5 / KF5 | building |
-| 22.04 LTS | 5.2.x | Qt5 / KF5 | planned |
+| 24.04 LTS | 5.3.x | Qt5 / KF5 | pending upload |
 
-Only LTS releases are targeted. Krita 6 requires KF6, so it is not available
-on 24.04/22.04.
+Only Ubuntu LTS releases are targeted. Krita 6 requires KF6, so 24.04 uses
+the Qt5 5.3.x build.
 
 ## Install
 
@@ -49,5 +48,9 @@ For Krita itself, use the upstream bug tracker.
 GitHub Actions prepares unsigned source packages roughly every three weeks;
 the maintainer signs and uploads them. No GPG key or Launchpad credential is
 stored in the repository.
+
+Packaging for 26.04 lives in `debian/`; the 24.04 Qt5 packaging lives in
+`packaging/24.04/debian/`. Both are prepared from the same Krita 6.0.5 source
+archive; 24.04 is built with `BUILD_WITH_QT6=OFF` and reported as Krita 5.3.5.
 
 The packaging is GPL-2.0; Krita is GPL-3.0. See `debian/copyright`.

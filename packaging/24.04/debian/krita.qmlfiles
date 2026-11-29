@@ -1,0 +1,5 @@
+-rootPath
+    ${QMLDEPS_AUTODETECT_MODULES}
+-qmlFiles
+    qmlmodules/widgets/*.qml
+    plugins/**/*.qml

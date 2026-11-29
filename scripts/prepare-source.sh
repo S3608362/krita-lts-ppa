@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# Prepare an unsigned Krita source package for the 26.04 PPA.
+# Prepare an unsigned Krita source package for an Ubuntu LTS target.
 # No compilation is done here; Launchpad builds the binaries.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-SERIES="resolute"
-SERIES_SUFFIX="26.04.1"
-UPSTREAM_SERIES="6.0"
+TARGET="${TARGET:-26.04}"
+PACKAGING_DIR="${PACKAGING_DIR:-.}"
+SERIES="${SERIES:-resolute}"
+SERIES_SUFFIX="${SERIES_SUFFIX:-26.04.1}"
+UPSTREAM_SERIES="${UPSTREAM_SERIES:-6.0}"
+SOURCE_VERSION_PREFIX="${SOURCE_VERSION_PREFIX:-}"
+PACKAGE_REVISION="${PACKAGE_REVISION:-ppa1}"
+FORCE="${FORCE:-0}"
 KDE_URL="https://download.kde.org/stable/krita/"
 OUT="$ROOT/out"
 
@@ -17,13 +22,16 @@ log() {
 }
 
 # The workflow can pass the version already published in the PPA. Local runs
-# fall back to the top entry in debian/changelog.
+# fall back to the packaging changelog.
 current="${CURRENT_VERSION:-}"
 if [ -z "$current" ]; then
-    current="$(dpkg-parsechangelog -SVersion | sed -E 's/^[0-9]+://; s/-.*$//')"
+    current="$(dpkg-parsechangelog -l "$ROOT/$PACKAGING_DIR/debian/changelog" -SVersion |
+        sed -E 's/^[0-9]+://; s/-.*$//')"
 fi
 [ -n "$current" ] || current="0"
 
+log "Target: $TARGET"
+log "Packaging: $PACKAGING_DIR"
 log "Current version: $current"
 
 latest="$(
@@ -39,13 +47,21 @@ if [ -z "$latest" ]; then
     exit 1
 fi
 
-log "Latest upstream: $latest"
-
-if [ -n "${GITHUB_ENV:-}" ]; then
-    printf 'VERSION=%s\n' "$latest" >> "$GITHUB_ENV"
+if [ -n "$SOURCE_VERSION_PREFIX" ]; then
+    source_version="${SOURCE_VERSION_PREFIX}.${latest##*.}"
+else
+    source_version="$latest"
 fi
 
-if ! dpkg --compare-versions "$latest" gt "$current"; then
+log "Latest upstream: $latest"
+log "Source version: $source_version"
+
+if [ -n "${GITHUB_ENV:-}" ]; then
+    printf 'VERSION=%s\n' "$source_version" >> "$GITHUB_ENV"
+fi
+
+if [ "$FORCE" != "1" ] &&
+    ! dpkg --compare-versions "$source_version" gt "$current"; then
     log "No newer upstream release; nothing to prepare"
     exit 0
 fi
@@ -53,43 +69,61 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-orig="$work/krita_${latest}.orig.tar.xz"
-log "Downloading $orig"
-curl -fL --retry 3 --connect-timeout 20 \
-    -o "$orig" \
-    "${KDE_URL}${latest}/krita-${latest}.tar.xz"
+upstream_tar="$work/krita-${latest}.tar.xz"
+if [ -n "${SOURCE_TARBALL:-}" ]; then
+    log "Using local source $SOURCE_TARBALL"
+    cp "$SOURCE_TARBALL" "$upstream_tar"
+else
+    log "Downloading $upstream_tar"
+    curl -fL --retry 3 --connect-timeout 20 \
+        -o "$upstream_tar" \
+        "${KDE_URL}${latest}/krita-${latest}.tar.xz"
+fi
 
-tar -xf "$orig" -C "$work"
+tar -xf "$upstream_tar" -C "$work"
 src="$work/krita-${latest}"
 [ -d "$src" ] || {
     log "Upstream tarball did not contain krita-${latest}"
     exit 1
 }
 
-cp -a "$ROOT/debian" "$src/debian"
+orig="$work/krita_${source_version}.orig.tar.xz"
+if [ "$source_version" = "$latest" ]; then
+    cp "$upstream_tar" "$orig"
+else
+    mv "$src" "$work/krita-${source_version}"
+    src="$work/krita-${source_version}"
+    tar -C "$work" -cJf "$orig" "krita-${source_version}"
+fi
+
+cp -a "$ROOT/$PACKAGING_DIR/debian" "$src/debian"
 
 cd "$src"
 
 DEBFULLNAME="Ahoge_Chan" \
 DEBEMAIL="climacn@outlook.com" \
 EDITOR=true \
-dch --newversion "1:${latest}-0ubuntu1~ppa1~${SERIES_SUFFIX}" \
+dch --force-bad-version \
+    --newversion "1:${source_version}-0ubuntu1~${PACKAGE_REVISION}~${SERIES_SUFFIX}" \
     --distribution "$SERIES" \
     --urgency medium \
-    "New upstream release ${latest}."
+    "New upstream release ${source_version}."
 
-log "Validating Debian patches"
-QUILT_PATCHES=debian/patches quilt push -a
+if [ -f debian/patches/series ]; then
+    log "Validating Debian patches"
+    QUILT_PATCHES=debian/patches quilt push -a
+fi
 
 log "Creating source package"
 dpkg-source -b .
 
-changes="krita_${latest}-0ubuntu1~ppa1~${SERIES_SUFFIX}_source.changes"
+changes="krita_${source_version}-0ubuntu1~${PACKAGE_REVISION}~${SERIES_SUFFIX}_source.changes"
 dpkg-genchanges -S -sa > "../${changes}"
 
+rm -rf "$OUT"
 mkdir -p "$OUT"
-cp "$work"/krita_${latest}*.dsc \
-   "$work"/krita_${latest}*.debian.tar.xz \
+cp "$work"/krita_${source_version}*.dsc \
+   "$work"/krita_${source_version}*.debian.tar.xz \
    "$orig" \
    "$work/$changes" \
    "$OUT/"

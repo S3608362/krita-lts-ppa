@@ -6,6 +6,11 @@ on:
     # GitHub Actions cron cannot express a strict 21-day interval.
     - cron: "0 3 1,22 * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: Build even if the upstream version is already in the PPA
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,21 +29,25 @@ jobs:
       matrix:
         include:
           - label: "26.04"
-            ref: main
+            packaging: .
+            series: resolute
+            suffix: "26.04.1"
             ppa_name: krita-lts
             ppa_series: resolute
-            suffix: "26.04.1"
+            revision: ppa4
+            source_version_prefix: ""
           - label: "24.04"
-            ref: ubuntu/24.04
+            packaging: packaging/24.04
+            series: noble
+            suffix: "24.04.1"
             ppa_name: krita-lts
             ppa_series: noble
-            suffix: "24.04.1"
+            revision: ppa1
+            source_version_prefix: "5.3"
 
     steps:
       - name: Check out packaging
         uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.ref }}
 
       - name: Install packaging tools
         run: |
@@ -59,13 +68,20 @@ jobs:
           current="$(
             curl -fsSL \
               "https://api.launchpad.net/1.0/~s360/+archive/ubuntu/${PPA_NAME}?ws.op=getPublishedSources&source_name=krita&exact_match=true" \
-            | python3 scripts/current-ppa-version.py || true
+            | PPA_SERIES="$PPA_SERIES" python3 scripts/current-ppa-version.py || true
           )"
           echo "version=${current}" >> "$GITHUB_OUTPUT"
 
       - name: Prepare source package
         env:
           CURRENT_VERSION: ${{ steps.current.outputs.version }}
+          TARGET: ${{ matrix.label }}
+          PACKAGING_DIR: ${{ matrix.packaging }}
+          SERIES: ${{ matrix.series }}
+          SERIES_SUFFIX: ${{ matrix.suffix }}
+          SOURCE_VERSION_PREFIX: ${{ matrix.source_version_prefix }}
+          PACKAGE_REVISION: ${{ matrix.revision }}
+          FORCE: ${{ github.event.inputs.force == 'true' && '1' || '0' }}
         run: bash scripts/prepare-source.sh
 
       - name: Publish source package release

@@ -1,0 +1,5 @@
+krita (1:5.3.5-0ubuntu0~24.04.1) noble; urgency=medium
+
+  * Initial Ubuntu 24.04 packaging based on Krita 5.3.5.
+
+ -- Ahoge_Chan <climacn@outlook.com>  Sun, 29 Nov 2026 10:30:00 +0800
