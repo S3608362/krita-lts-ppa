@@ -94,6 +94,19 @@ else
         exit 1
     }
     log "Downloaded from $downloaded"
+
+    sig="${upstream_tar}.sig"
+    log "Downloading and verifying upstream signature"
+    curl -fL --retry 3 --connect-timeout 20 \
+        -o "$sig" \
+        "${downloaded}/${latest}/krita-${latest}.tar.xz.sig"
+    status="$(gpg --status-fd=1 --verify "$sig" "$upstream_tar" 2>/dev/null || true)"
+    if ! printf '%s\n' "$status" |
+        grep -q 'VALIDSIG E9FB29E74ADEACC5E3035B8AB69EB4CF7468332F'; then
+        log "Upstream signature verification failed"
+        exit 1
+    fi
+    log "Upstream signature verified"
 fi
 
 tar -xf "$upstream_tar" -C "$work"

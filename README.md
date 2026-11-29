@@ -50,9 +50,10 @@ For Krita itself, use the upstream bug tracker.
 
 ## Development
 
-GitHub Actions prepares unsigned source packages roughly every three weeks;
-the maintainer signs and uploads them. No GPG key or Launchpad credential is
-stored in the repository.
+GitHub Actions prepares unsigned source packages roughly every three weeks,
+verifies the upstream KDE tarball signature, and publishes both target
+packages in one release. The maintainer signs and uploads them. No GPG key or
+Launchpad credential is stored in the repository.
 
 Packaging for 26.04 lives in `debian/`; the 24.04 Qt5 packaging lives in
 `packaging/24.04/debian/`. Both are prepared from the same Krita 6.0.5 source
