@@ -1,0 +1,11 @@
+Template: krita/legacy-warning
+Type: note
+Description: Legacy Krita 5.2 build for Ubuntu 22.04
+ This is an unofficial legacy build of Krita 5.2.16 for Ubuntu 22.04.
+ .
+ JPEG XL and SeExpr support are disabled because their development
+ libraries are not available in Ubuntu 22.04. Installing those libraries
+ later will not enable these features; Krita would need to be rebuilt.
+ .
+ This package receives no updates. For a supported and fully featured
+ build, use the official Krita 5.2.16 AppImage.

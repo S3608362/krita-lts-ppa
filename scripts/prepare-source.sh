@@ -14,7 +14,10 @@ UPSTREAM_SERIES="${UPSTREAM_SERIES:-6.0}"
 SOURCE_VERSION_PREFIX="${SOURCE_VERSION_PREFIX:-}"
 PACKAGE_REVISION="${PACKAGE_REVISION:-ppa1}"
 FORCE="${FORCE:-0}"
-KDE_URL="https://download.kde.org/stable/krita/"
+KDE_BASES=(
+    "https://download.kde.org/stable/krita"
+    "https://download.kde.org/Attic/krita"
+)
 OUT="$ROOT/out"
 
 log() {
@@ -35,9 +38,11 @@ log "Packaging: $PACKAGING_DIR"
 log "Current version: $current"
 
 latest="$(
-    curl -fsSL "$KDE_URL" |
-        grep -oE "href=\"${UPSTREAM_SERIES//./\\.}\\.[0-9]+/\"" |
-        sed -E 's/^href="//; s|/"$||' |
+    for base in "${KDE_BASES[@]}"; do
+        curl -fsSL "$base/" |
+            grep -oE "href=\"${UPSTREAM_SERIES//./\\.}\\.[0-9]+/\"" |
+            sed -E 's/^href="//; s|/"$||'
+    done |
         sort -V |
         tail -n 1
 )"
@@ -75,9 +80,20 @@ if [ -n "${SOURCE_TARBALL:-}" ]; then
     cp "$SOURCE_TARBALL" "$upstream_tar"
 else
     log "Downloading $upstream_tar"
-    curl -fL --retry 3 --connect-timeout 20 \
-        -o "$upstream_tar" \
-        "${KDE_URL}${latest}/krita-${latest}.tar.xz"
+    downloaded=""
+    for base in "${KDE_BASES[@]}"; do
+        if curl -fL --retry 3 --connect-timeout 20 \
+            -o "$upstream_tar" \
+            "${base}/${latest}/krita-${latest}.tar.xz"; then
+            downloaded="$base"
+            break
+        fi
+    done
+    [ -n "$downloaded" ] || {
+        log "Could not download Krita ${latest}"
+        exit 1
+    }
+    log "Downloaded from $downloaded"
 fi
 
 tar -xf "$upstream_tar" -C "$work"
