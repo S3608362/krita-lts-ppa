@@ -12,15 +12,14 @@ Krita project.
 | --- | --- | --- | --- |
 | 26.04 LTS | 6.0.x | Qt6 / KF6 | available |
 | 24.04 LTS | 5.3.x | Qt5 / KF5 | pending upload |
-| 22.04 LTS | 5.2.16 | Qt5 / KF5 | legacy, no updates |
+| 22.04 LTS | — | — | not supported |
 
 Only Ubuntu LTS releases are targeted. Krita 6 requires KF6, so 24.04 uses
 the Qt5 5.3.x build.
 
-The 22.04 package is a legacy build of Krita 5.2.16. JPEG XL and SeExpr are
-disabled because their development libraries are not available in jammy.
-Installing those libraries later does not enable the features; Krita would
-need to be rebuilt. The 22.04 package receives no updates.
+22.04 is not supported: Krita 5.2.16 requires newer HarfBuzz, immer, lager,
+zug, TurboJPEG and unibreak than jammy provides. Use the official Krita
+AppImage on 22.04 if a newer version is needed.
 
 ## Install
 
@@ -41,17 +40,6 @@ sudo apt install krita
 ```
 
 The 24.04 package is published from the `noble` series of the same PPA.
-
-### 22.04 (legacy)
-
-```bash
-sudo add-apt-repository ppa:s360/krita-lts
-sudo apt update
-sudo apt install krita
-```
-
-This installs the legacy 5.2.16 build. Installation shows a warning that
-JPEG XL and SeExpr are unavailable and the package receives no updates.
 
 ## Feedback
 

@@ -1,5 +1,0 @@
-krita (1:5.2.16-0ubuntu0~22.04.1) jammy; urgency=medium
-
-  * Initial legacy Ubuntu 22.04 build without JPEG XL and SeExpr.
-
- -- Ahoge_Chan <climacn@outlook.com>  Sun, 29 Nov 2026 10:40:00 +0800
