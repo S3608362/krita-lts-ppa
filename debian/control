@@ -78,7 +78,16 @@ Vcs-Browser: https://salsa.debian.org/qt-kde-team/extras/krita
 Package: krita
 Architecture: any
 Section: graphics
-Depends: krita-data (>= ${source:Version}), libqt6sql6-sqlite, ${misc:Depends}, ${shlibs:Depends}
+Depends: krita-data (>= ${source:Version}), libqt6sql6-sqlite,
+         qml6-module-qtqml,
+         qml6-module-qtqml-models,
+         qml6-module-qtquick,
+         qml6-module-qtquick-controls,
+         qml6-module-qtquick-layouts,
+         qml6-module-qtquick-shapes,
+         qml6-module-qtquick-window,
+         ${misc:Depends},
+         ${shlibs:Depends}
 Recommends: python3-pyqt6, qml6-module-qtmultimedia
 Suggests: colord, ffmpeg, krita-l10n (>= ${source:Version})
 Description: pixel-based image manipulation program

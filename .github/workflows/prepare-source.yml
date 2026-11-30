@@ -34,7 +34,7 @@ jobs:
             suffix: "26.04.1"
             ppa_name: krita-lts
             ppa_series: resolute
-            revision: ppa4
+            revision: ppa5
             source_version_prefix: ""
           - label: "24.04"
             packaging: packaging/24.04
