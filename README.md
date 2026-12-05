@@ -5,6 +5,7 @@ Krita project.
 
 - 26.04 / 24.04 PPA: <https://launchpad.net/~s360/+archive/ubuntu/krita-lts>
 - Feedback: <https://github.com/S3608362/krita-lts-ppa/issues>
+- 中文说明: [README.zh-CN.md](README.zh-CN.md)
 
 ## Supported releases
 
@@ -40,6 +41,19 @@ sudo apt install krita
 ```
 
 The 24.04 package is published from the `noble` series of the same PPA.
+
+## G'MIC plugin
+
+These packages do not include the G'MIC-Qt plugin (`krita_gmic_qt.so`). Without
+a compatible plugin, the G'MIC filters are not available; Krita 6 needs a
+plugin built against Qt6.
+
+The `krita-gmic` package in the Ubuntu archive is built for Krita 5 / Qt5 and
+is not compatible with the Krita 6 packages here. Building a Qt6 plugin is
+possible, but it means shipping the G'MIC sources inside the Krita package.
+
+If you need G'MIC, open an issue with your Ubuntu release and how you use it.
+If enough people need it, it will be added.
 
 ## Feedback
 
