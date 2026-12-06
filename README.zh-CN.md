@@ -20,6 +20,12 @@
 lager、zug、TurboJPEG 和 unibreak。如果需要在 22.04 上使用较新的 Krita，
 请使用官方 AppImage。
 
+### 平台
+
+目前只构建 **amd64**。基于同一 Ubuntu 版本的衍生版（例如 Linux Mint 22.x、
+Pop!_OS 24.04）只要使用 Ubuntu 自己的 Qt/KF 包即可正常安装；自带更新版
+Qt/KF 的系统（例如 KDE neon）不受支持。arm64 暂未构建。
+
 ## 安装
 
 ### 26.04

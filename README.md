@@ -22,6 +22,13 @@ the Qt5 5.3.x build.
 zug, TurboJPEG and unibreak than jammy provides. Use the official Krita
 AppImage on 22.04 if a newer version is needed.
 
+### Platforms
+
+Packages are built for **amd64 only**. They also work on Ubuntu derivatives
+based on the same release (for example Linux Mint 22.x or Pop!_OS 24.04) as
+long as they use Ubuntu's own Qt/KF packages. Derivatives that ship their own
+newer Qt/KF, such as KDE neon, are not supported. arm64 is not built yet.
+
 ## Install
 
 ### 26.04
