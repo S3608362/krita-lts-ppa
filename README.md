@@ -24,10 +24,27 @@ AppImage on 22.04 if a newer version is needed.
 
 ### Platforms
 
-Packages are built for **amd64 only**. They also work on Ubuntu derivatives
-based on the same release (for example Linux Mint 22.x or Pop!_OS 24.04) as
-long as they use Ubuntu's own Qt/KF packages. Derivatives that ship their own
-newer Qt/KF, such as KDE neon, are not supported. arm64 is not built yet.
+Only **amd64** packages are built. There are no arm64 builds yet.
+
+The packages are built and tested on Ubuntu 26.04 and 24.04. Ubuntu
+derivatives based on the same release normally work, as long as they use
+Ubuntu's own Qt/KF packages:
+
+- Linux Mint 22.x (based on 24.04)
+- Pop!_OS 24.04
+- official Ubuntu flavours such as Kubuntu, Xubuntu and Lubuntu (these are
+  Ubuntu itself)
+
+Not supported:
+
+- 22.04 and older: the required libraries are too old.
+- Derivatives that ship their own, newer Qt/KF, such as KDE neon: packages may
+  conflict or require downgrading system libraries.
+- arm64 (Raspberry Pi, ARM laptops, ARM virtual machines): no packages are
+  published.
+
+If you need arm64, open an issue with your device and how you use Krita. If
+enough people need it, it will be added, the same way as the G'MIC plugin.
 
 ## Install
 

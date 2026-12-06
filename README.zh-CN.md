@@ -22,9 +22,23 @@ lager、zug、TurboJPEG 和 unibreak。如果需要在 22.04 上使用较新的 
 
 ### 平台
 
-目前只构建 **amd64**。基于同一 Ubuntu 版本的衍生版（例如 Linux Mint 22.x、
-Pop!_OS 24.04）只要使用 Ubuntu 自己的 Qt/KF 包即可正常安装；自带更新版
-Qt/KF 的系统（例如 KDE neon）不受支持。arm64 暂未构建。
+目前只构建 **amd64**，还没有 arm64 包。
+
+这些包在 Ubuntu 26.04 和 24.04 本身上构建和测试。基于同一版本的 Ubuntu
+衍生版通常可以使用，前提是它们使用 Ubuntu 自己的 Qt/KF 包：
+
+- Linux Mint 22.x（基于 24.04）
+- Pop!_OS 24.04
+- Kubuntu、Xubuntu、Lubuntu 等官方风味版（它们本身就是 Ubuntu）
+
+不支持：
+
+- 22.04 及更早版本：依赖库太旧。
+- 自带更新版 Qt/KF 的衍生版，例如 KDE neon：可能冲突，或需要降级系统库。
+- arm64（树莓派、ARM 笔记本、ARM 虚拟机）：没有发布包。
+
+如果你需要 arm64，请开 issue 说明设备和 Krita 的使用场景。需求足够多的话会
+加上，和 G'MIC 插件一样。
 
 ## 安装
 
