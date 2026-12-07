@@ -46,7 +46,7 @@ log "Current version: $current"
 # Scan every matching directory and collect the tarballs it contains.
 releases="$(
     for base in "${KDE_BASES[@]}"; do
-        index="$(curl -fsSL "$base/" || true)"
+        index="$(curl -fsSL --connect-timeout 20 --max-time 60 "$base/" || true)"
         [ -n "$index" ] || continue
 
         dirs="$(
@@ -57,7 +57,7 @@ releases="$(
         )"
 
         for dir in $dirs; do
-            listing="$(curl -fsSL "$base/$dir/" || true)"
+            listing="$(curl -fsSL --connect-timeout 20 --max-time 60 "$base/$dir/" || true)"
             [ -n "$listing" ] || continue
 
             printf '%s\n' "$listing" |
