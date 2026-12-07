@@ -82,4 +82,5 @@ GitHub Actions 大约每三周准备一次未签名的源码包，校验上游 K
 两者都基于同一份 Krita 6.0.5 源码包；24.04 使用 `BUILD_WITH_QT6=OFF` 构建，
 版本号显示为 Krita 5.3.5。
 
-打包本身为 GPL-2.0；Krita 为 GPL-3.0。详见 `debian/copyright`。
+打包本身为 GPL-3.0-or-later；Krita 为 GPL-3.0-or-later。详见
+`debian/copyright`。

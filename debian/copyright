@@ -520,7 +520,7 @@ License: CC0-1.0
 Files: debian/*
 Copyright: 2016-2019, Pino Toscano <pino@debian.org>
            2026, Erich Eickmeyer <eeickmeyer@ubuntu.com>
-License: GPL-2+
+License: GPL-3+
 
 License: BSD-2-clause
  Redistribution and use in source and binary forms, with or without

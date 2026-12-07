@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Prepare an unsigned Krita source package for an Ubuntu LTS target.
 # No compilation is done here; Launchpad builds the binaries.
 set -euo pipefail

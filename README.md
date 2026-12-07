@@ -88,4 +88,5 @@ Packaging for 26.04 lives in `debian/`; the 24.04 Qt5 packaging lives in
 `packaging/24.04/debian/`. Both are prepared from the same Krita 6.0.5 source
 archive; 24.04 is built with `BUILD_WITH_QT6=OFF` and reported as Krita 5.3.5.
 
-The packaging is GPL-2.0; Krita is GPL-3.0. See `debian/copyright`.
+The packaging is GPL-3.0-or-later; Krita is GPL-3.0-or-later. See
+`debian/copyright`.
