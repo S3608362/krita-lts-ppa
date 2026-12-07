@@ -34,7 +34,6 @@ jobs:
             suffix: "26.04.1"
             ppa_name: krita-lts
             ppa_series: resolute
-            revision: ppa5
             source_version_prefix: ""
           - label: "24.04"
             packaging: packaging/24.04
@@ -42,7 +41,6 @@ jobs:
             suffix: "24.04.1"
             ppa_name: krita-lts
             ppa_series: noble
-            revision: ppa1
             source_version_prefix: "5.3"
 
     steps:
@@ -85,7 +83,6 @@ jobs:
           SERIES: ${{ matrix.series }}
           SERIES_SUFFIX: ${{ matrix.suffix }}
           SOURCE_VERSION_PREFIX: ${{ matrix.source_version_prefix }}
-          PACKAGE_REVISION: ${{ matrix.revision }}
           FORCE: ${{ github.event.inputs.force == 'true' && '1' || '0' }}
         run: bash scripts/prepare-source.sh
 

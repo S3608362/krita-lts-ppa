@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the newest upstream version published in the Krita LTS PPA."""
+"""Print the newest source version published in the Krita LTS PPA."""
 
 import json
 import os
@@ -14,7 +14,8 @@ def main() -> int:
         return 0
 
     series = os.environ.get("PPA_SERIES", "").strip()
-    versions = []
+    best_key = None
+    best_version = ""
     for entry in data.get("entries", []):
         if entry.get("status") not in ("Published", "Pending"):
             continue
@@ -23,17 +24,17 @@ def main() -> int:
             if not series_link.endswith("/" + series):
                 continue
         version = entry.get("source_package_version", "")
-        version = re.sub(r"^[0-9]+:", "", version)
-        version = version.split("-", 1)[0]
-        if version:
-            versions.append(version)
+        upstream = re.sub(r"^[0-9]+:", "", version).split("-", 1)[0]
+        parts = [int(part) for part in upstream.split(".") if part.isdigit()]
+        if not parts:
+            continue
+        key = tuple(parts)
+        if best_key is None or key > best_key:
+            best_key = key
+            best_version = version
 
-    def key(value: str):
-        return [int(part) if part.isdigit() else part for part in value.split(".")]
-
-    versions.sort(key=key)
-    if versions:
-        print(versions[-1])
+    if best_version:
+        print(best_version)
     return 0
 
 

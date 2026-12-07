@@ -12,7 +12,7 @@ SERIES="${SERIES:-resolute}"
 SERIES_SUFFIX="${SERIES_SUFFIX:-26.04.1}"
 UPSTREAM_SERIES="${UPSTREAM_SERIES:-6.0}"
 SOURCE_VERSION_PREFIX="${SOURCE_VERSION_PREFIX:-}"
-PACKAGE_REVISION="${PACKAGE_REVISION:-ppa1}"
+PACKAGE_REVISION="${PACKAGE_REVISION:-}"
 FORCE="${FORCE:-0}"
 KDE_BASES=(
     "https://download.kde.org/stable/krita"
@@ -24,14 +24,18 @@ log() {
     printf '[prepare-source] %s\n' "$*"
 }
 
-# The workflow can pass the version already published in the PPA. Local runs
-# fall back to the packaging changelog.
+# The workflow passes the version already published in the PPA. Local runs
+# fall back to the packaging changelog. Keep the full version: the revision
+# (ppaN) is derived from it below.
 current="${CURRENT_VERSION:-}"
 if [ -z "$current" ]; then
-    current="$(dpkg-parsechangelog -l "$ROOT/$PACKAGING_DIR/debian/changelog" -SVersion |
-        sed -E 's/^[0-9]+://; s/-.*$//')"
+    current="$(dpkg-parsechangelog -l "$ROOT/$PACKAGING_DIR/debian/changelog" -SVersion)"
 fi
-[ -n "$current" ] || current="0"
+current="${current:-0}"
+current_upstream="$(printf '%s' "$current" | sed -E 's/^[0-9]+://; s/-.*$//')"
+[ -n "$current_upstream" ] || current_upstream="0"
+current_revision="$(printf '%s' "$current" | sed -nE 's/.*~ppa([0-9]+)~.*/\1/p')"
+[ -n "$current_revision" ] || current_revision=0
 
 log "Target: $TARGET"
 log "Packaging: $PACKAGING_DIR"
@@ -85,12 +89,23 @@ fi
 log "Latest upstream: $latest"
 log "Source version: $source_version"
 
+# A new upstream version starts at ppa1 again; rebuilding the same upstream
+# increments the revision already published in the PPA.
+if [ -n "$PACKAGE_REVISION" ]; then
+    revision="$PACKAGE_REVISION"
+elif [ "$source_version" = "$current_upstream" ]; then
+    revision="ppa$((current_revision + 1))"
+else
+    revision="ppa1"
+fi
+log "Package revision: $revision"
+
 if [ -n "${GITHUB_ENV:-}" ]; then
     printf 'VERSION=%s\n' "$source_version" >> "$GITHUB_ENV"
 fi
 
 if [ "$FORCE" != "1" ] &&
-    ! dpkg --compare-versions "$source_version" gt "$current"; then
+    ! dpkg --compare-versions "$source_version" gt "$current_upstream"; then
     log "No newer upstream release; nothing to prepare"
     exit 0
 fi
@@ -153,14 +168,22 @@ cp -a "$ROOT/$PACKAGING_DIR/debian" "$src/debian"
 
 cd "$src"
 
-DEBFULLNAME="Ahoge_Chan" \
-DEBEMAIL="climacn@outlook.com" \
-EDITOR=true \
-dch --force-bad-version \
-    --newversion "1:${source_version}-0ubuntu1~${PACKAGE_REVISION}~${SERIES_SUFFIX}" \
-    --distribution "$SERIES" \
-    --urgency medium \
-    "New upstream release ${source_version}."
+upstream_changelog="$(
+    python3 "$ROOT/scripts/krita-changelog.py" "$latest" "$source_version" 2>/dev/null || true
+)"
+
+{
+    printf 'krita (1:%s-0ubuntu1~%s~%s) %s; urgency=medium\n\n' \
+        "$source_version" "$revision" "$SERIES_SUFFIX" "$SERIES"
+    printf '  * New upstream release %s.\n' "$source_version"
+    if [ -n "$upstream_changelog" ]; then
+        printf '%s\n' "$upstream_changelog"
+    fi
+    printf '\n -- %s <%s>  %s\n\n' \
+        "Ahoge_Chan" "climacn@outlook.com" "$(date -R)"
+    cat debian/changelog
+} > debian/changelog.new
+mv debian/changelog.new debian/changelog
 
 if [ -f debian/patches/series ]; then
     log "Validating Debian patches"
@@ -170,7 +193,7 @@ fi
 log "Creating source package"
 dpkg-source -b .
 
-changes="krita_${source_version}-0ubuntu1~${PACKAGE_REVISION}~${SERIES_SUFFIX}_source.changes"
+changes="krita_${source_version}-0ubuntu1~${revision}~${SERIES_SUFFIX}_source.changes"
 dpkg-genchanges -S -sa > "../${changes}"
 
 rm -rf "$OUT"
