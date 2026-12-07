@@ -37,15 +37,39 @@ log "Target: $TARGET"
 log "Packaging: $PACKAGING_DIR"
 log "Current version: $current"
 
-latest="$(
+# Upstream sometimes publishes a point release (e.g. 6.0.5.1) as a tarball
+# inside the previous version's directory, without creating a new directory.
+# Scan every matching directory and collect the tarballs it contains.
+releases="$(
     for base in "${KDE_BASES[@]}"; do
-        curl -fsSL "$base/" |
-            grep -oE "href=\"${UPSTREAM_SERIES//./\\.}\\.[0-9]+/\"" |
-            sed -E 's/^href="//; s|/"$||'
-    done |
-        sort -V |
-        tail -n 1
+        index="$(curl -fsSL "$base/" || true)"
+        [ -n "$index" ] || continue
+
+        dirs="$(
+            printf '%s\n' "$index" |
+                grep -oE "href=\"${UPSTREAM_SERIES//./\\.}\\.[0-9]+(\\.[0-9]+)*/\"" |
+                sed -E 's/^href="//; s|/"$||' |
+                sort -u
+        )"
+
+        for dir in $dirs; do
+            listing="$(curl -fsSL "$base/$dir/" || true)"
+            [ -n "$listing" ] || continue
+
+            printf '%s\n' "$listing" |
+                grep -oE "krita-${UPSTREAM_SERIES//./\\.}\\.[0-9]+(\\.[0-9]+)*\\.tar\\.xz" |
+                sed -E 's/^krita-(.*)\.tar\.xz$/\1/' |
+                while read -r version; do
+                    printf '%s\t%s\t%s\n' "$version" "$base" "$dir"
+                done
+        done
+    done
 )"
+
+latest_line="$(printf '%s\n' "$releases" | sort -V | tail -n 1)"
+latest="$(printf '%s' "$latest_line" | cut -f1)"
+latest_base="$(printf '%s' "$latest_line" | cut -f2)"
+latest_dir="$(printf '%s' "$latest_line" | cut -f3)"
 
 if [ -z "$latest" ]; then
     log "Could not determine the latest ${UPSTREAM_SERIES}.x release"
@@ -53,7 +77,7 @@ if [ -z "$latest" ]; then
 fi
 
 if [ -n "$SOURCE_VERSION_PREFIX" ]; then
-    source_version="${SOURCE_VERSION_PREFIX}.${latest##*.}"
+    source_version="${SOURCE_VERSION_PREFIX}${latest#"$UPSTREAM_SERIES"}"
 else
     source_version="$latest"
 fi
@@ -81,10 +105,10 @@ if [ -n "${SOURCE_TARBALL:-}" ]; then
 else
     log "Downloading $upstream_tar"
     downloaded=""
-    for base in "${KDE_BASES[@]}"; do
+    for base in "$latest_base" "${KDE_BASES[@]}"; do
         if curl -fL --retry 3 --connect-timeout 20 \
             -o "$upstream_tar" \
-            "${base}/${latest}/krita-${latest}.tar.xz"; then
+            "${base}/${latest_dir}/krita-${latest}.tar.xz"; then
             downloaded="$base"
             break
         fi
@@ -99,7 +123,7 @@ else
     log "Downloading and verifying upstream signature"
     curl -fL --retry 3 --connect-timeout 20 \
         -o "$sig" \
-        "${downloaded}/${latest}/krita-${latest}.tar.xz.sig"
+        "${downloaded}/${latest_dir}/krita-${latest}.tar.xz.sig"
     status="$(gpg --status-fd=1 --verify "$sig" "$upstream_tar" 2>/dev/null || true)"
     if ! printf '%s\n' "$status" |
         grep -q 'VALIDSIG E9FB29E74ADEACC5E3035B8AB69EB4CF7468332F'; then

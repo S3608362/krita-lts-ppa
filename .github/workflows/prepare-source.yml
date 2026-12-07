@@ -125,7 +125,7 @@ jobs:
 
           version="$(
             find dist -maxdepth 1 -name 'krita_*.dsc' -printf '%f\n' |
-              sed -E 's/^krita_([0-9]+\.[0-9]+\.[0-9]+).*/\1/' |
+              sed -E 's/^krita_([0-9]+(\.[0-9]+)+).*/\1/' |
               sort -V |
               tail -n 1
           )"
