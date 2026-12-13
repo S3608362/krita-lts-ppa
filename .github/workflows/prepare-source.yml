@@ -2,9 +2,8 @@ name: Prepare source package
 
 on:
   schedule:
-    # Roughly every three weeks: 1st and 22nd at 03:00 UTC.
-    # GitHub Actions cron cannot express a strict 21-day interval.
-    - cron: "0 3 1,22 * *"
+    # Once a month: the 1st at 03:00 UTC.
+    - cron: "0 3 1 * *"
   workflow_dispatch:
     inputs:
       force:

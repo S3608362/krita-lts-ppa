@@ -79,7 +79,7 @@ For Krita itself, use the upstream bug tracker.
 
 ## Development
 
-GitHub Actions prepares unsigned source packages roughly every three weeks,
+GitHub Actions prepares unsigned source packages once a month,
 verifies the upstream KDE tarball signature, and publishes both target
 packages in one release. The maintainer signs and uploads them. No GPG key or
 Launchpad credential is stored in the repository.

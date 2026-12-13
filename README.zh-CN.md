@@ -74,7 +74,7 @@ Krita 本身的问题请使用上游的 bug 跟踪器。
 
 ## 开发
 
-GitHub Actions 大约每三周准备一次未签名的源码包，校验上游 KDE tarball 的
+GitHub Actions 每月准备一次未签名的源码包，校验上游 KDE tarball 的
 签名，并在一个 Release 中同时发布两个目标包。维护者负责签名和上传。仓库中
 不保存 GPG 私钥或 Launchpad 凭据。
 
